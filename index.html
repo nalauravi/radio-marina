@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rádio Marina · Sistema TTS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --teal: #3BB896;
+  --teal-dark: #2A9678;
+  --teal-light: #E8F6F1;
+  --navy: #1B2A4A;
+  --navy-2: #2A3D6B;
+  --navy-deep: #131F38;
+  --gold: #D4A574;
+  --gold-light: #FEF3C7;
+  --red: #DC2626;
+  --red-light: #FEE2E2;
+  --blue: #2563EB;
+  --blue-light: #DBEAFE;
+  --amber: #F59E0B;
+  --amber-light: #FEF3C7;
+  --white: #FFFFFF;
+  --gray-50: #F9FAFB;
+  --gray-100: #F3F4F6;
+  --gray-200: #E5E7EB;
+  --gray-300: #D1D5DB;
+  --gray-400: #9CA3AF;
+  --gray-500: #6B7280;
+  --gray-600: #4B5563;
+  --gray-700: #374151;
+  --gray-800: #1F2937;
+  --gray-900: #111827;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--gray-100);
+  color: var(--gray-800);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* DEMO badge */
+.demo-badge {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  background: rgba(212,165,116,0.95);
+  color: #5C3A13;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  z-index: 200;
+  text-transform: uppercase;
+}
+.demo-badge::before { content: '⚠ '; }
+
+/* Layout principal */
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
+  border-radius: 20px;
+  padding: 24px 28px;
+  color: white;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  position: relative;
+  overflow: hidden;
+}
+
+.header::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 250px; height: 250px;
+  background: radial-gradient(circle, rgba(59,184,150,0.25) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+.header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 0; right: 0;
+  height: 30px;
+  background: rgba(255,255,255,0.04);
+  clip-path: polygon(0% 60%, 5% 40%, 10% 60%, 15% 40%, 20% 60%, 25% 40%, 30% 60%, 35% 40%, 40% 60%, 45% 40%, 50% 60%, 55% 40%, 60% 60%, 65% 40%, 70% 60%, 75% 40%, 80% 60%, 85% 40%, 90% 60%, 95% 40%, 100% 60%, 100% 100%, 0% 100%);
+}
+
+.marina-avatar {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,0.4);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.25);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+}
+.marina-avatar svg { width: 100%; height: 100%; display: block; }
+
+.marina-avatar .online {
+  position: absolute;
+  bottom: 3px; right: 3px;
+  width: 14px; height: 14px;
+  background: var(--teal);
+  border: 2px solid white;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(59,184,150,0.6); }
+  50% { box-shadow: 0 0 0 6px rgba(59,184,150,0); }
+}
+
+.header-info { flex: 1; position: relative; z-index: 2; }
+.header-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(59,184,150,0.2);
+  border: 1px solid rgba(59,184,150,0.3);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.header-tag .dot { width: 6px; height: 6px; background: var(--teal); border-radius: 50%; animation: pulse 2s infinite; }
+
+.header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  margin-bottom: 4px;
+}
+
+.header .subtitle {
+  font-size: 13px;
+  opacity: 0.8;
+  font-weight: 500;
+}
+
+.header-stats {
+  display: flex;
+  gap: 22px;
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.header-stat {
+  text-align: center;
+}
+
+.header-stat .num {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: -0.5px;
+}
+
+.header-stat .label {
+  font-size: 9px;
+  opacity: 0.7;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* Grid principal: backoffice + player */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 900px) {
+  .main-grid { grid-template-columns: 1fr; }
+}
+
+/* Card genérico */
+.card {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.card-head h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: -0.2px;
+}
+
+.card-head .sub {
+  font-size: 11px;
+  color: var(--gray-500);
+  margin-top: 2px;
+}
+
+/* Seletor de terminal */
+.terminal-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.terminal-btn {
+  background: var(--gray-100);
+  border: 1px solid var(--gray-200);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-700);
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s;
+}
+
+.terminal-btn .cat {
+  background: var(--white);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border: 1px solid var(--gray-300);
+}
+
+.terminal-btn:hover { background: var(--gray-200); }
+.terminal-btn.active { background: var(--navy); color: white; border-color: var(--navy); }
+.terminal-btn.active .cat { background: var(--teal); border-color: var(--teal); color: white; }
+
+/* Timeline da grade */
+.timeline {
+  position: relative;
+  padding: 16px 0 8px;
+}
+
+.timeline-cycle {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--gray-500);
+  font-weight: 700;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.timeline-cycle .dur {
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  text-transform: none;
+}
+
+.timeline-track {
+  position: relative;
+  height: 36px;
+  background: var(--gray-100);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+}
+
+.block {
+  height: 100%;
+  border-right: 1px solid rgba(255,255,255,0.5);
+  cursor: pointer;
+  transition: opacity 0.15s;
+  position: relative;
+}
+
+.block:hover { opacity: 0.85; }
+.block.info { background: linear-gradient(180deg, var(--teal) 0%, var(--teal-dark) 100%); }
+.block.municipal { background: linear-gradient(180deg, #FCD34D 0%, #F59E0B 100%); }
+.block.commercial { background: linear-gradient(180deg, var(--gold) 0%, #B8895C 100%); }
+.block.safety { background: linear-gradient(180deg, var(--red) 0%, #B91C1C 100%); }
+
+.timeline-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--gray-500);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+}
+
+.timeline-legend {
+  display: flex;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--gray-50);
+  border-radius: 9px;
+  border: 1px solid var(--gray-200);
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-700);
+}
+
+.legend-item .swatch { width: 10px; height: 10px; border-radius: 3px; }
+.legend-item .swatch.info { background: var(--teal); }
+.legend-item .swatch.municipal { background: var(--amber); }
+.legend-item .swatch.commercial { background: var(--gold); }
+.legend-item .swatch.safety { background: var(--red); }
+
+.legend-item .pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--gray-500);
+  font-weight: 600;
+}
+
+/* Lista de blocos da grade */
+.blocks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.blocks-list::-webkit-scrollbar { width: 5px; }
+.blocks-list::-webkit-scrollbar-track { background: var(--gray-100); border-radius: 3px; }
+.blocks-list::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
+
+.block-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-100);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.block-item:hover { background: var(--white); border-color: var(--teal); }
+.block-item.active { background: var(--teal-light); border-color: var(--teal); box-shadow: 0 2px 8px rgba(59,184,150,0.18); }
+
+.block-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray-500);
+  flex-shrink: 0;
+  width: 32px;
+}
+
+.block-tag {
+  width: 6px;
+  height: 24px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.block-tag.info { background: var(--teal); }
+.block-tag.municipal { background: var(--amber); }
+.block-tag.commercial { background: var(--gold); }
+.block-tag.safety { background: var(--red); }
+
+.block-content { flex: 1; min-width: 0; }
+.block-title { font-size: 12px; font-weight: 600; color: var(--navy); }
+.block-text {
+  font-size: 11px;
+  color: var(--gray-600);
+  margin-top: 1px;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.block-lang {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--gray-600);
+  flex-shrink: 0;
+}
+
+/* PLAYER (lado direito) */
+.player-card {
+  position: sticky;
+  top: 20px;
+}
+
+.now-playing {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+  border-radius: 14px;
+  padding: 18px;
+  color: white;
+  margin-bottom: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.now-playing::before {
+  content: '';
+  position: absolute;
+  top: -40px; right: -40px;
+  width: 140px; height: 140px;
+  background: radial-gradient(circle, rgba(59,184,150,0.22) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+.now-label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  opacity: 0.7;
+  font-weight: 700;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+
+.now-label .live-dot {
+  width: 7px; height: 7px;
+  background: var(--red);
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+
+.now-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.now-text {
+  font-size: 13px;
+  opacity: 0.9;
+  line-height: 1.5;
+  position: relative;
+  min-height: 60px;
+}
+
+.now-text .highlight {
+  background: rgba(59,184,150,0.3);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+/* Waveform */
+.waveform {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 36px;
+  margin: 14px 0;
+  position: relative;
+}
+
+.wave-bar {
+  width: 3px;
+  background: var(--teal);
+  border-radius: 2px;
+  height: 6px;
+  opacity: 0.7;
+  transition: height 0.15s, opacity 0.15s;
+}
+
+.waveform.playing .wave-bar { animation: waveBounce 0.8s infinite alternate ease-in-out; }
+
+@keyframes waveBounce {
+  0% { height: 6px; opacity: 0.5; }
+  100% { height: 28px; opacity: 1; }
+}
+
+.waveform.playing .wave-bar:nth-child(1) { animation-delay: 0.0s; }
+.waveform.playing .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+.waveform.playing .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+.waveform.playing .wave-bar:nth-child(4) { animation-delay: 0.05s; }
+.waveform.playing .wave-bar:nth-child(5) { animation-delay: 0.15s; }
+.waveform.playing .wave-bar:nth-child(6) { animation-delay: 0.25s; }
+.waveform.playing .wave-bar:nth-child(7) { animation-delay: 0.0s; }
+.waveform.playing .wave-bar:nth-child(8) { animation-delay: 0.18s; }
+.waveform.playing .wave-bar:nth-child(9) { animation-delay: 0.3s; }
+.waveform.playing .wave-bar:nth-child(10) { animation-delay: 0.08s; }
+.waveform.playing .wave-bar:nth-child(11) { animation-delay: 0.22s; }
+.waveform.playing .wave-bar:nth-child(12) { animation-delay: 0.12s; }
+.waveform.playing .wave-bar:nth-child(13) { animation-delay: 0.05s; }
+.waveform.playing .wave-bar:nth-child(14) { animation-delay: 0.27s; }
+.waveform.playing .wave-bar:nth-child(15) { animation-delay: 0.18s; }
+
+/* Controles */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 8px;
+  position: relative;
+}
+
+.btn-control {
+  width: 44px; height: 44px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 50%;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex; align-items: center; justify-content: center;
+  color: white;
+  transition: all 0.15s;
+}
+
+.btn-control:hover { background: rgba(255,255,255,0.18); }
+
+.btn-play {
+  width: 60px; height: 60px;
+  background: var(--teal);
+  border: 0;
+  box-shadow: 0 8px 20px rgba(59,184,150,0.4);
+}
+
+.btn-play:hover { background: var(--teal-dark); }
+
+.btn-play svg { width: 24px; height: 24px; }
+
+/* Idiomas */
+.lang-selector {
+  display: flex;
+  gap: 4px;
+  background: rgba(0,0,0,0.2);
+  padding: 3px;
+  border-radius: 999px;
+  width: fit-content;
+  margin: 0 auto 14px;
+  position: relative;
+}
+
+.lang-btn {
+  border: 0;
+  background: transparent;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: rgba(255,255,255,0.6);
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.lang-btn.active {
+  background: var(--teal);
+  color: white;
+  box-shadow: 0 2px 6px rgba(59,184,150,0.4);
+}
+
+/* Velocidade */
+.speed-row {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
+  position: relative;
+}
+
+.speed-btn {
+  border: 1px solid rgba(255,255,255,0.15);
+  background: transparent;
+  padding: 3px 9px;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.7);
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.speed-btn.active { background: rgba(255,255,255,0.15); color: white; border-color: rgba(255,255,255,0.3); }
+
+/* Triggers */
+.triggers-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.trigger-btn {
+  padding: 11px;
+  border-radius: 10px;
+  border: 1px solid var(--gray-200);
+  background: var(--white);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trigger-btn:hover { border-color: var(--teal); transform: translateY(-1px); }
+.trigger-btn .ico { font-size: 18px; }
+.trigger-btn .info { flex: 1; min-width: 0; }
+.trigger-btn .title { font-size: 12px; font-weight: 700; color: var(--navy); line-height: 1.2; }
+.trigger-btn .meta { font-size: 9px; color: var(--gray-500); margin-top: 2px; letter-spacing: 0.3px; text-transform: uppercase; font-weight: 600; }
+
+.trigger-btn.critical { background: linear-gradient(135deg, #FEF2F2, #FEE2E2); border-color: rgba(220,38,38,0.3); }
+.trigger-btn.critical:hover { border-color: var(--red); }
+.trigger-btn.critical .title { color: var(--red); }
+
+.trigger-btn.warning { background: linear-gradient(135deg, #FFFBEB, #FEF3C7); border-color: rgba(245,158,11,0.3); }
+.trigger-btn.warning:hover { border-color: var(--amber); }
+.trigger-btn.warning .title { color: #92400E; }
+
+.trigger-btn.info-t { background: linear-gradient(135deg, #EFF6FF, #DBEAFE); border-color: rgba(37,99,235,0.3); }
+.trigger-btn.info-t:hover { border-color: var(--blue); }
+.trigger-btn.info-t .title { color: var(--blue); }
+
+/* KPIs Rádio */
+.kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 800px) {
+  .kpis-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.kpi-mini {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+
+.kpi-mini .lbl {
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gray-500);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.kpi-mini .val {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--navy);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: -0.5px;
+}
+
+.kpi-mini .delta {
+  font-size: 10px;
+  font-weight: 600;
+  color: #047857;
+  margin-top: 2px;
+}
+
+/* Acessibilidade panel */
+.access-panel {
+  background: linear-gradient(135deg, var(--teal-light), #DCF1E8);
+  border: 1px solid rgba(59,184,150,0.25);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.access-panel h4 {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.access-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  font-size: 12px;
+  color: var(--gray-700);
+}
+
+.access-grid .item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.access-grid .ico {
+  width: 20px;
+  height: 20px;
+  background: var(--teal);
+  color: white;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.access-grid strong { color: var(--navy); display: block; font-weight: 700; margin-bottom: 1px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--navy);
+  color: white;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 250;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+}
+
+.toast.active { display: flex; animation: slideUp 0.3s ease; }
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* LGPD note */
+.note {
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 11px;
+  color: var(--gray-600);
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 14px;
+}
+
+.note .icn {
+  width: 18px; height: 18px;
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+  flex-shrink: 0;
+}
+
+.note strong { color: var(--gray-800); font-weight: 700; }
+
+</style>
+</head>
+<body>
+
+<div class="demo-badge">DEMO · Rádio Marina vf2104</div>
+
+<!-- Template SVG Marina -->
+<svg width="0" height="0" style="position: absolute;">
+  <defs>
+    <symbol id="marina-svg" viewBox="0 0 100 100">
+      <defs>
+        <radialGradient id="rm-hair" cx="50%" cy="35%" r="55%">
+          <stop offset="0%" stop-color="#3D2817"/>
+          <stop offset="60%" stop-color="#2A1B0F"/>
+          <stop offset="100%" stop-color="#1A0F08"/>
+        </radialGradient>
+        <linearGradient id="rm-skin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7B5239"/>
+          <stop offset="100%" stop-color="#5C3A23"/>
+        </linearGradient>
+        <linearGradient id="rm-blazer" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#243456"/>
+          <stop offset="100%" stop-color="#131F38"/>
+        </linearGradient>
+        <linearGradient id="rm-bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#E8F6F1"/>
+          <stop offset="100%" stop-color="#C5E8DA"/>
+        </linearGradient>
+      </defs>
+      <rect width="100" height="100" fill="url(#rm-bg)"/>
+      <ellipse cx="50" cy="40" rx="32" ry="30" fill="rgba(0,0,0,0.06)"/>
+      <circle cx="50" cy="34" r="28" fill="url(#rm-hair)"/>
+      <circle cx="32" cy="28" r="9" fill="#2A1B0F" opacity="0.6"/>
+      <circle cx="68" cy="28" r="9" fill="#2A1B0F" opacity="0.6"/>
+      <circle cx="50" cy="18" r="10" fill="#2A1B0F" opacity="0.5"/>
+      <circle cx="40" cy="22" r="7" fill="#3D2817" opacity="0.7"/>
+      <circle cx="60" cy="22" r="7" fill="#3D2817" opacity="0.7"/>
+      <circle cx="28" cy="38" r="7" fill="#1A0F08" opacity="0.5"/>
+      <circle cx="72" cy="38" r="7" fill="#1A0F08" opacity="0.5"/>
+      <rect x="44" y="55" width="12" height="11" fill="url(#rm-skin)"/>
+      <ellipse cx="50" cy="44" rx="14" ry="17" fill="url(#rm-skin)"/>
+      <ellipse cx="38" cy="46" rx="3" ry="10" fill="#4A2D1A" opacity="0.3"/>
+      <ellipse cx="62" cy="46" rx="3" ry="10" fill="#4A2D1A" opacity="0.3"/>
+      <path d="M 41 39 Q 44 37 47 39" stroke="#1A0F08" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M 53 39 Q 56 37 59 39" stroke="#1A0F08" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="44" cy="43" rx="1.6" ry="1.2" fill="#1A0F08"/>
+      <ellipse cx="56" cy="43" rx="1.6" ry="1.2" fill="#1A0F08"/>
+      <circle cx="44.5" cy="42.6" r="0.5" fill="white"/>
+      <circle cx="56.5" cy="42.6" r="0.5" fill="white"/>
+      <path d="M 50 45 L 49 50 Q 50 51 51 50 Z" fill="#4A2D1A" opacity="0.4"/>
+      <path d="M 45 53 Q 50 56 55 53" stroke="#3D1F0F" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <path d="M 45 53 Q 50 55.5 55 53 Q 50 55 45 53 Z" fill="#8B3A2A" opacity="0.4"/>
+      <circle cx="33" cy="49" r="2" fill="none" stroke="#D4A574" stroke-width="1"/>
+      <circle cx="67" cy="49" r="2" fill="none" stroke="#D4A574" stroke-width="1"/>
+      <path d="M 35 70 L 50 78 L 65 70 L 70 100 L 30 100 Z" fill="#FAFAFA"/>
+      <path d="M 22 75 L 35 70 L 50 78 L 65 70 L 78 75 L 82 100 L 18 100 Z" fill="url(#rm-blazer)"/>
+      <path d="M 35 70 L 38 88 L 50 78 Z" fill="#1B2A4A" opacity="0.7"/>
+      <path d="M 65 70 L 62 88 L 50 78 Z" fill="#1B2A4A" opacity="0.7"/>
+      <path d="M 42 73 Q 50 78 58 73" stroke="#D4A574" stroke-width="0.8" fill="none" opacity="0.85"/>
+      <circle cx="50" cy="76" r="0.8" fill="#D4A574"/>
+      <rect x="40" y="82" width="5" height="5" rx="1" fill="#3BB896"/>
+      <text x="42.5" y="86" font-family="Arial, sans-serif" font-size="4.5" font-weight="900" fill="white" text-anchor="middle">A</text>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="marina-avatar">
+      <svg viewBox="0 0 100 100"><use href="#marina-svg"/></svg>
+      <span class="online"></span>
+    </div>
+    <div class="header-info">
+      <div class="header-tag"><span class="dot"></span>Rádio Marina · No ar</div>
+      <h1>Rádio Marina</h1>
+      <div class="subtitle">O canal que funciona sem nenhuma tecnologia do passageiro · 28 pontos · 3 idiomas</div>
+    </div>
+    <div class="header-stats">
+      <div class="header-stat">
+        <div class="num">28</div>
+        <div class="label">Pontos ativos</div>
+      </div>
+      <div class="header-stat">
+        <div class="num">99.4%</div>
+        <div class="label">Uptime</div>
+      </div>
+      <div class="header-stat">
+        <div class="num">3</div>
+        <div class="label">Idiomas</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis-grid">
+    <div class="kpi-mini">
+      <div class="lbl">Briefings hoje</div>
+      <div class="val">42 / 42</div>
+      <div class="delta">100% conformidade</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="lbl">Blocos comerciais</div>
+      <div class="val">94</div>
+      <div class="delta">100% transmitidos</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="lbl">Triggers respondidos</div>
+      <div class="val">12</div>
+      <div class="delta">média 4,2s</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="lbl">Receita comercial mês</div>
+      <div class="val">R$ 64K</div>
+      <div class="delta">↑ 8% vs mês anterior</div>
+    </div>
+  </div>
+
+  <!-- GRID PRINCIPAL: backoffice + player -->
+  <div class="main-grid">
+
+    <!-- BACKOFFICE: GRADE -->
+    <div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Grade de programação</h3>
+            <div class="sub">Ciclo de 30 minutos · repete 24/7 quando o terminal opera</div>
+          </div>
+        </div>
+
+        <!-- Seleção de terminal -->
+        <div class="terminal-select">
+          <button class="terminal-btn active"><span class="cat">A</span>Santos · Centro</button>
+          <button class="terminal-btn"><span class="cat">A</span>SST · Embarque</button>
+          <button class="terminal-btn"><span class="cat">B</span>Ilhabela</button>
+          <button class="terminal-btn"><span class="cat">B</span>Guarujá</button>
+          <button class="terminal-btn"><span class="cat">C</span>Bertioga</button>
+          <button class="terminal-btn"><span class="cat">D</span>Iguape</button>
+          <button class="terminal-btn"><span class="cat">E</span>Cananéia</button>
+        </div>
+
+        <!-- Timeline visual -->
+        <div class="timeline">
+          <div class="timeline-cycle">
+            <span>Ciclo · 30 min</span>
+            <span class="dur">15 blocos · 6 comerciais</span>
+          </div>
+          <div class="timeline-track">
+            <div class="block info" style="width: 7%;" title="00 · Abertura"></div>
+            <div class="block info" style="width: 7%;" title="02 · Clima"></div>
+            <div class="block commercial" style="width: 7%;" title="04 · Comercial 1"></div>
+            <div class="block safety" style="width: 7%;" title="06 · Segurança"></div>
+            <div class="block municipal" style="width: 7%;" title="08 · Municipal"></div>
+            <div class="block info" style="width: 7%;" title="10 · Status"></div>
+            <div class="block commercial" style="width: 7%;" title="12 · Comercial 2"></div>
+            <div class="block info" style="width: 7%;" title="14 · Acessibilidade"></div>
+            <div class="block commercial" style="width: 7%;" title="16 · Comercial EN"></div>
+            <div class="block commercial" style="width: 7%;" title="18 · Comercial ES"></div>
+            <div class="block info" style="width: 7%;" title="20 · Outras travessias"></div>
+            <div class="block commercial" style="width: 7%;" title="22 · Comercial 5"></div>
+            <div class="block info" style="width: 7%;" title="24 · Dica"></div>
+            <div class="block commercial" style="width: 7%;" title="26 · Comercial 6"></div>
+            <div class="block info" style="width: 5%;" title="28 · Pré-embarque"></div>
+          </div>
+          <div class="timeline-labels">
+            <span>00m</span><span>06m</span><span>12m</span><span>18m</span><span>24m</span><span>30m</span>
+          </div>
+
+          <div class="timeline-legend">
+            <div class="legend-item"><span class="swatch info"></span>Informação <span class="pct">60%</span></div>
+            <div class="legend-item"><span class="swatch municipal"></span>Municipal <span class="pct">10%</span></div>
+            <div class="legend-item"><span class="swatch commercial"></span>Comercial <span class="pct">30%</span></div>
+            <div class="legend-item"><span class="swatch safety"></span>Segurança <span class="pct">prioridade máxima</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LISTA DETALHADA DE BLOCOS -->
+      <div class="card" style="margin-top: 14px;">
+        <div class="card-head">
+          <div>
+            <h3>Blocos do ciclo</h3>
+            <div class="sub">Clique em qualquer bloco para tocar via TTS</div>
+          </div>
+        </div>
+
+        <div class="blocks-list" id="blocks-list">
+          <!-- Preenchido via JS -->
+        </div>
+      </div>
+
+      <!-- Acessibilidade -->
+      <div class="access-panel">
+        <h4>O que a Rádio Marina entrega que nenhum outro canal entrega</h4>
+        <div class="access-grid">
+          <div class="item"><div class="ico">👁</div><div><strong>Deficiente visual</strong>Toda info por áudio · sem precisar enxergar</div></div>
+          <div class="item"><div class="ico">👵</div><div><strong>Idoso sem celular</strong>Velocidade de fala ajustada · Cat. D/E</div></div>
+          <div class="item"><div class="ico">🚗</div><div><strong>Motorista no carro</strong>Janela aberta · sem celular na mão</div></div>
+          <div class="item"><div class="ico">🌎</div><div><strong>Turista sem QR</strong>EN e ES nativos a cada ciclo</div></div>
+          <div class="item"><div class="ico">🔋</div><div><strong>Bateria descarregada</strong>Funciona sem nenhum app</div></div>
+          <div class="item"><div class="ico">📚</div><div><strong>Analfabeto funcional</strong>Compreensão 100% oral</div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- PLAYER -->
+    <div>
+      <div class="card player-card">
+        <div class="card-head">
+          <div>
+            <h3>Reprodução · TTS</h3>
+            <div class="sub">Voz da Marina · Web Speech API</div>
+          </div>
+        </div>
+
+        <!-- Now playing -->
+        <div class="now-playing">
+          <div class="now-label"><span class="live-dot"></span>No ar agora · Terminal Santos</div>
+          <div class="now-title" id="now-title">Selecione um bloco para tocar</div>
+          <div class="now-text" id="now-text">A Rádio Marina entrega informação útil, conteúdo municipal e mensagens comerciais · 60/10/30 · sem nunca interromper alertas de segurança.</div>
+
+          <!-- Idiomas -->
+          <div class="lang-selector">
+            <button class="lang-btn active" data-lang="pt-BR">🇧🇷 PT</button>
+            <button class="lang-btn" data-lang="en-US">🇬🇧 EN</button>
+            <button class="lang-btn" data-lang="es-ES">🇪🇸 ES</button>
+          </div>
+
+          <!-- Waveform -->
+          <div class="waveform" id="waveform">
+            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+          </div>
+
+          <!-- Controles -->
+          <div class="controls">
+            <button class="btn-control" onclick="prevBlock()" title="Anterior">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button class="btn-control btn-play" id="btn-play" onclick="togglePlay()">
+              <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button class="btn-control" onclick="nextBlock()" title="Próximo">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+          </div>
+
+          <!-- Velocidade -->
+          <div class="speed-row">
+            <button class="speed-btn" onclick="setRate(0.8)">0.8×</button>
+            <button class="speed-btn active" onclick="setRate(1)">1×</button>
+            <button class="speed-btn" onclick="setRate(1.2)">1.2×</button>
+            <button class="speed-btn" onclick="setRate(1.5)">1.5×</button>
+          </div>
+        </div>
+
+        <!-- Triggers -->
+        <div style="font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-500); font-weight: 700; margin: 14px 0 8px;">Triggers · acionamento manual</div>
+
+        <div class="triggers-grid">
+          <button class="trigger-btn warning" onclick="playTrigger('embarque')">
+            <span class="ico">⏱️</span>
+            <div class="info">
+              <div class="title">Embarque iminente</div>
+              <div class="meta">Prioridade alta</div>
+            </div>
+          </button>
+          <button class="trigger-btn warning" onclick="playTrigger('fila')">
+            <span class="ico">⚠️</span>
+            <div class="info">
+              <div class="title">Fila > 25 min</div>
+              <div class="meta">Prioridade média</div>
+            </div>
+          </button>
+          <button class="trigger-btn critical" onclick="playTrigger('defesa-civil')">
+            <span class="ico">🌩️</span>
+            <div class="info">
+              <div class="title">Defesa Civil</div>
+              <div class="meta">Interrompe tudo</div>
+            </div>
+          </button>
+          <button class="trigger-btn critical" onclick="playTrigger('emergencia')">
+            <span class="ico">🚨</span>
+            <div class="info">
+              <div class="title">Emergência a bordo</div>
+              <div class="meta">Prioridade máxima</div>
+            </div>
+          </button>
+          <button class="trigger-btn info-t" onclick="playTrigger('mudanca-portao')">
+            <span class="ico">🚪</span>
+            <div class="info">
+              <div class="title">Mudança de portão</div>
+              <div class="meta">Prioridade alta</div>
+            </div>
+          </button>
+          <button class="trigger-btn info-t" onclick="playTrigger('clima')">
+            <span class="ico">🌧️</span>
+            <div class="info">
+              <div class="title">Clima adverso</div>
+              <div class="meta">Prioridade média</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="note">
+          <span class="icn">i</span>
+          <div>
+            <strong>TTS via Web Speech API</strong> · Em produção, a Rádio Marina usa ElevenLabs (voz neural natural) com Weni/Google Cloud TTS como backup. Esta demo usa a voz nativa do seu navegador para fins ilustrativos.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <div style="text-align: center; padding: 20px; color: var(--gray-400); font-size: 11px; letter-spacing: 0.3px;">
+    Rádio Marina · TRAFF / Amistà Group · MOOH™ · vf2104
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =========================================================
+// RÁDIO MARINA · TTS via Web Speech API
+// =========================================================
+
+// Blocos da grade (3 idiomas) — Terminal Santos · Cat. A · Cenário base
+const blocks = [
+  { time: '00', type: 'info', title: 'Abertura · Status',
+    text: { 'pt-BR': 'Rádio Marina. Terminal Santos, 14 horas e 30. A próxima saída para Guarujá é às 14 horas e 45. Tempo de espera estimado: 12 minutos. Embarque pelo portão 2.',
+            'en-US': 'Marina Radio. Santos Terminal, 2:30 PM. Next departure to Guaruja at 2:45 PM. Estimated wait time: 12 minutes. Boarding at gate 2.',
+            'es-ES': 'Radio Marina. Terminal Santos, 14 horas y 30. Próxima salida a Guaruja a las 14:45. Tiempo de espera: 12 minutos. Embarque por la puerta 2.' } },
+  { time: '02', type: 'info', title: 'Clima e mar',
+    text: { 'pt-BR': 'Temperatura de 28 graus, sol com nuvens. Mar calmo. Travessia tranquila.',
+            'en-US': 'Temperature of 28 degrees, partly sunny. Calm sea. Smooth crossing ahead.',
+            'es-ES': 'Temperatura de 28 grados, sol con nubes. Mar tranquilo. Travesía tranquila.' } },
+  { time: '04', type: 'commercial', title: 'Comercial 1 · Conveniência',
+    text: { 'pt-BR': 'Protetor solar com vinte por cento de desconto na conveniência do terminal. Escaneie o QR Code mais próximo para o seu cupom Marina.',
+            'en-US': 'Sunscreen with 20 percent off at the terminal convenience store. Scan the nearest QR code for your Marina coupon.',
+            'es-ES': 'Protector solar con veinte por ciento de descuento en la conveniencia del terminal. Escanee el código QR para su cupón Marina.' } },
+  { time: '06', type: 'safety', title: 'Segurança · Briefing',
+    text: { 'pt-BR': 'Lembre-se: ao embarcar, observe a localização dos coletes salva-vidas. Em caso de emergência, siga as instruções da tripulação.',
+            'en-US': 'Remember: when boarding, observe the location of life jackets. In case of emergency, follow crew instructions.',
+            'es-ES': 'Recuerde: al embarcar, observe la ubicación de los chalecos salvavidas. En caso de emergencia, siga las instrucciones de la tripulación.' } },
+  { time: '08', type: 'municipal', title: 'Municipal · Prefeitura',
+    text: { 'pt-BR': 'A Prefeitura de Santos informa: novo viaduto na Anchieta. Trânsito pode estar mais lento na saída do terminal.',
+            'en-US': 'Santos City Hall informs: new viaduct on Anchieta highway. Traffic may be slower at terminal exit.',
+            'es-ES': 'La Alcaldía de Santos informa: nuevo viaducto en la Anchieta. El tráfico puede estar más lento al salir del terminal.' } },
+  { time: '10', type: 'info', title: 'Status atualizado',
+    text: { 'pt-BR': 'Atualização: próxima saída para Guarujá, 14:45. Espera agora: 10 minutos. Embarque pelo portão 2.',
+            'en-US': 'Update: next departure to Guaruja, 2:45 PM. Wait time now: 10 minutes. Boarding at gate 2.',
+            'es-ES': 'Actualización: próxima salida a Guaruja, 14:45. Espera ahora: 10 minutos. Embarque por la puerta 2.' } },
+  { time: '12', type: 'commercial', title: 'Comercial 2 · Café',
+    text: { 'pt-BR': 'Café fresco no restaurante do terminal. Passageiros Marina Club: vinte por cento de desconto na sua quinta travessia.',
+            'en-US': 'Fresh coffee at the terminal restaurant. Marina Club passengers: 20 percent off on your fifth crossing.',
+            'es-ES': 'Café fresco en el restaurante del terminal. Pasajeros Marina Club: veinte por ciento de descuento en su quinta travesía.' } },
+  { time: '14', type: 'info', title: 'Acessibilidade',
+    text: { 'pt-BR': 'Banheiros acessíveis disponíveis no lado Santos. Bebedouro ao lado da bilheteria.',
+            'en-US': 'Accessible restrooms available on the Santos side. Drinking fountain next to the ticket office.',
+            'es-ES': 'Baños accesibles disponibles en el lado Santos. Bebedero al lado de la boletería.' } },
+  { time: '16', type: 'commercial', title: 'Comercial · EN',
+    text: { 'pt-BR': 'Welcome to Santos Terminal. Next departure to Guaruja: 2:45 PM. Estimated wait: 10 minutes. Have a great trip!',
+            'en-US': 'Welcome to Santos Terminal. Next departure to Guaruja: 2:45 PM. Estimated wait: 10 minutes. Have a great trip!',
+            'es-ES': 'Welcome to Santos Terminal. Next departure to Guaruja: 2:45 PM. Estimated wait: 10 minutes. Have a great trip!' } },
+  { time: '18', type: 'commercial', title: 'Comercial · ES',
+    text: { 'pt-BR': 'Bienvenido al terminal Santos. Próxima salida a Guarujá: 14:45. Tiempo de espera: 10 minutos. ¡Buen viaje!',
+            'en-US': 'Bienvenido al terminal Santos. Próxima salida a Guarujá: 14:45. Tiempo de espera: 10 minutos. ¡Buen viaje!',
+            'es-ES': 'Bienvenido al terminal Santos. Próxima salida a Guarujá: 14:45. Tiempo de espera: 10 minutos. ¡Buen viaje!' } },
+  { time: '20', type: 'info', title: 'Outras travessias',
+    text: { 'pt-BR': 'Rádio Marina atualização. Santos para Guarujá: próxima 14:45, espera 10 minutos. Santos para Vicente de Carvalho: próxima 15:00, espera 8 minutos.',
+            'en-US': 'Marina Radio update. Santos to Guaruja: next 2:45, wait 10 minutes. Santos to Vicente de Carvalho: next 3:00, wait 8 minutes.',
+            'es-ES': 'Radio Marina actualización. Santos a Guarujá: próxima 14:45, espera 10 minutos. Santos a Vicente de Carvalho: próxima 15:00, espera 8 minutos.' } },
+  { time: '22', type: 'commercial', title: 'Comercial 5 · Seguro',
+    text: { 'pt-BR': 'Seguro viagem a partir de cinco reais por travessia. Escaneie o QR Code no totem para contratar agora.',
+            'en-US': 'Travel insurance starting at 5 reais per crossing. Scan the QR code at the kiosk to subscribe now.',
+            'es-ES': 'Seguro de viaje desde cinco reales por travesía. Escanee el QR en el tótem para contratar ahora.' } },
+  { time: '24', type: 'info', title: 'Dica Marina',
+    text: { 'pt-BR': 'Dica Marina: salve nosso número no WhatsApp para consultar horários e receber benefícios sem sair de casa.',
+            'en-US': 'Marina tip: save our WhatsApp number to check schedules and receive benefits without leaving home.',
+            'es-ES': 'Consejo Marina: guarde nuestro número de WhatsApp para consultar horarios y recibir beneficios sin salir de casa.' } },
+  { time: '26', type: 'commercial', title: 'Comercial 6 · Turismo',
+    text: { 'pt-BR': 'Vai para Ilhabela? Passeio de barco com dez por cento de desconto para passageiros Marina Club. Válido hoje!',
+            'en-US': 'Going to Ilhabela? Boat tour with 10 percent off for Marina Club passengers. Valid today!',
+            'es-ES': '¿Va a Ilhabela? Paseo en barco con diez por ciento de descuento para pasajeros Marina Club. ¡Válido hoy!' } },
+  { time: '28', type: 'info', title: 'Pré-embarque',
+    text: { 'pt-BR': 'Atenção: embarque em 2 minutos, portão 2. Passageiros com necessidades especiais, dirijam-se ao portão prioritário. Boa viagem com a Marina!',
+            'en-US': 'Attention: boarding in 2 minutes, gate 2. Passengers with special needs, please go to the priority gate. Have a great trip with Marina!',
+            'es-ES': 'Atención: embarque en 2 minutos, puerta 2. Pasajeros con necesidades especiales, diríjanse a la puerta prioritaria. ¡Buen viaje con Marina!' } }
+];
+
+// Triggers
+const triggers = {
+  'embarque': {
+    title: 'TRIGGER · Embarque iminente',
+    text: { 'pt-BR': 'Atenção passageiros. Embarque em dois minutos, portão dois. Última chamada para Guarujá.',
+            'en-US': 'Attention passengers. Boarding in two minutes, gate two. Last call to Guaruja.',
+            'es-ES': 'Atención pasajeros. Embarque en dos minutos, puerta dos. Última llamada para Guarujá.' }
+  },
+  'fila': {
+    title: 'TRIGGER · Fila acima de 25 min',
+    text: { 'pt-BR': 'Atenção: tempo de espera elevado no trecho Santos para Guarujá, acima de 25 minutos. Embarcação alternativa foi acionada.',
+            'en-US': 'Attention: high wait time on the Santos to Guaruja route, over 25 minutes. Alternative vessel has been deployed.',
+            'es-ES': 'Atención: tiempo de espera elevado en el trayecto Santos a Guarujá, más de 25 minutos. Se ha activado una embarcación alternativa.' }
+  },
+  'defesa-civil': {
+    title: 'TRIGGER · Defesa Civil',
+    text: { 'pt-BR': 'Alerta da Defesa Civil. Condições adversas de navegação. Travessias podem sofrer alterações. Sigam as orientações da tripulação.',
+            'en-US': 'Civil Defense alert. Adverse navigation conditions. Crossings may be altered. Follow crew instructions.',
+            'es-ES': 'Alerta de Defensa Civil. Condiciones adversas de navegación. Las travesías pueden sufrir alteraciones. Sigan las orientaciones de la tripulación.' }
+  },
+  'emergencia': {
+    title: 'TRIGGER · Emergência a bordo',
+    text: { 'pt-BR': 'Atenção passageiros. Mantenham a calma e sigam as instruções da tripulação. Coletes salva-vidas estão sob as poltronas.',
+            'en-US': 'Attention passengers. Stay calm and follow crew instructions. Life jackets are under your seats.',
+            'es-ES': 'Atención pasajeros. Mantengan la calma y sigan las instrucciones de la tripulación. Los chalecos salvavidas están bajo los asientos.' }
+  },
+  'mudanca-portao': {
+    title: 'TRIGGER · Mudança de portão',
+    text: { 'pt-BR': 'Atenção: embarque para Guarujá alterado para o portão três. Passageiros, dirijam-se ao novo portão.',
+            'en-US': 'Attention: boarding to Guaruja changed to gate three. Passengers, please proceed to the new gate.',
+            'es-ES': 'Atención: embarque a Guarujá modificado para la puerta tres. Pasajeros, diríjanse a la nueva puerta.' }
+  },
+  'clima': {
+    title: 'TRIGGER · Clima adverso',
+    text: { 'pt-BR': 'Previsão de chuva forte na região. Travessias podem sofrer atrasos. Acompanhe atualizações pela Rádio Marina.',
+            'en-US': 'Heavy rain forecast in the region. Crossings may experience delays. Stay tuned to Marina Radio for updates.',
+            'es-ES': 'Pronóstico de lluvia fuerte en la región. Las travesías pueden sufrir retrasos. Manténgase atento a Radio Marina.' }
+  }
+};
+
+// Estado
+let currentLang = 'pt-BR';
+let currentRate = 1;
+let currentBlockIndex = 0;
+let isPlaying = false;
+let utterance = null;
+
+// Renderiza lista de blocos
+function renderBlocksList() {
+  const list = document.getElementById('blocks-list');
+  list.innerHTML = blocks.map((b, i) => `
+    <div class="block-item ${i === currentBlockIndex ? 'active' : ''}" onclick="selectBlock(${i})">
+      <span class="block-time">${b.time}</span>
+      <span class="block-tag ${b.type}"></span>
+      <div class="block-content">
+        <div class="block-title">${b.title}</div>
+        <div class="block-text">${b.text[currentLang]}</div>
+      </div>
+      <span class="block-lang">${currentLang.split('-')[0].toUpperCase()}</span>
+    </div>
+  `).join('');
+}
+
+function selectBlock(i) {
+  currentBlockIndex = i;
+  renderBlocksList();
+  updateNowPlaying(blocks[i]);
+}
+
+function updateNowPlaying(block) {
+  if (!block) return;
+  document.getElementById('now-title').textContent = block.title;
+  document.getElementById('now-text').textContent = block.text[currentLang];
+}
+
+// Idiomas
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentLang = btn.dataset.lang;
+    renderBlocksList();
+    updateNowPlaying(blocks[currentBlockIndex]);
+    if (isPlaying) stopSpeech();
+    showToast('Idioma: ' + btn.textContent.trim());
+  });
+});
+
+// Velocidade
+function setRate(rate) {
+  currentRate = rate;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  if (isPlaying) stopSpeech();
+}
+
+// Play/Pause
+function togglePlay() {
+  if (isPlaying) {
+    stopSpeech();
+  } else {
+    playCurrentBlock();
+  }
+}
+
+function playCurrentBlock() {
+  const block = blocks[currentBlockIndex];
+  if (!block) return;
+  speakText(block.text[currentLang]);
+  updateNowPlaying(block);
+}
+
+function speakText(text) {
+  if (!('speechSynthesis' in window)) {
+    showToast('Seu navegador não suporta TTS');
+    return;
+  }
+  window.speechSynthesis.cancel();
+
+  utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = currentLang;
+  utterance.rate = currentRate;
+  utterance.pitch = 1.05;
+  utterance.volume = 1;
+
+  // Tenta encontrar voz feminina no idioma
+  const voices = window.speechSynthesis.getVoices();
+  const langVoices = voices.filter(v => v.lang.startsWith(currentLang.split('-')[0]));
+  const femaleVoice = langVoices.find(v => /female|maria|luciana|paulina|marisol|camila|carmen|monica|samantha|victoria/i.test(v.name));
+  if (femaleVoice) utterance.voice = femaleVoice;
+  else if (langVoices[0]) utterance.voice = langVoices[0];
+
+  utterance.onstart = () => {
+    isPlaying = true;
+    document.getElementById('waveform').classList.add('playing');
+    document.getElementById('play-icon').innerHTML = '<rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/>';
+  };
+
+  utterance.onend = () => {
+    isPlaying = false;
+    document.getElementById('waveform').classList.remove('playing');
+    document.getElementById('play-icon').innerHTML = '<path d="M8 5v14l11-7z" fill="currentColor"/>';
+  };
+
+  utterance.onerror = (e) => {
+    isPlaying = false;
+    document.getElementById('waveform').classList.remove('playing');
+    document.getElementById('play-icon').innerHTML = '<path d="M8 5v14l11-7z" fill="currentColor"/>';
+    showToast('Erro na reprodução · tente outro navegador');
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function stopSpeech() {
+  window.speechSynthesis.cancel();
+  isPlaying = false;
+  document.getElementById('waveform').classList.remove('playing');
+  document.getElementById('play-icon').innerHTML = '<path d="M8 5v14l11-7z" fill="currentColor"/>';
+}
+
+function nextBlock() {
+  currentBlockIndex = (currentBlockIndex + 1) % blocks.length;
+  renderBlocksList();
+  if (isPlaying) {
+    stopSpeech();
+    setTimeout(playCurrentBlock, 200);
+  } else {
+    updateNowPlaying(blocks[currentBlockIndex]);
+  }
+}
+
+function prevBlock() {
+  currentBlockIndex = (currentBlockIndex - 1 + blocks.length) % blocks.length;
+  renderBlocksList();
+  if (isPlaying) {
+    stopSpeech();
+    setTimeout(playCurrentBlock, 200);
+  } else {
+    updateNowPlaying(blocks[currentBlockIndex]);
+  }
+}
+
+function playTrigger(name) {
+  const trigger = triggers[name];
+  if (!trigger) return;
+  document.getElementById('now-title').textContent = trigger.title;
+  document.getElementById('now-text').innerHTML = '<span class="highlight">⚠ INTERROMPENDO PROGRAMAÇÃO</span><br><br>' + trigger.text[currentLang];
+  speakText(trigger.text[currentLang]);
+  showToast('Trigger acionado: ' + trigger.title);
+}
+
+// Toast
+let toastTimeout;
+function showToast(text) {
+  clearTimeout(toastTimeout);
+  const toast = document.getElementById('toast');
+  toast.textContent = text;
+  toast.classList.add('active');
+  toastTimeout = setTimeout(() => toast.classList.remove('active'), 2400);
+}
+
+// Terminal toggle (visual apenas)
+document.querySelectorAll('.terminal-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.terminal-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    showToast('Terminal: ' + btn.textContent.replace(/^[A-E]/, '').trim());
+  });
+});
+
+// Inicialização
+window.addEventListener('DOMContentLoaded', () => {
+  renderBlocksList();
+  updateNowPlaying(blocks[0]);
+
+  // Carrega vozes (alguns navegadores precisam de tempo)
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+});
+</script>
+
+</body>
+</html>
